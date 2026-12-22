@@ -65,16 +65,30 @@ Installer akan meminta izin penyimpanan, memasang paket yang dibutuhkan, mengund
 > [!TIP]
 > Hasil kerja agent ada di **Penyimpanan internal > ClawLite > Workspace**. Buka dengan **File Manager / ZArchiver / MT Manager (rekomendasi)**.
 
-<details>
-<summary><b>Windows, macOS, dan Linux</b></summary>
+### Linux dan macOS
 
 ```bash
-git clone https://github.com/radit-xml/clawlite
-cd clawlite
-python clawlite.py
+curl -fsSL https://raw.githubusercontent.com/radit-xml/clawlite/main/install.sh | bash
 ```
 
-</details>
+### Windows (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/radit-xml/clawlite/main/install.ps1 | iex
+```
+
+> [!NOTE]
+> Instalasi di Windows belum terverifikasi. Jika menemui kendala atau berhasil menjalankannya, mohon informasikan melalui [t.me/reiisxx](https://t.me/reiisxx).
+
+### Menjalankan ClawLite
+
+Setelah instalasi selesai, tutup terminal lalu buka kembali, kemudian ketik:
+
+```bash
+clawlite
+```
+
+Perintah ini tersedia jika pintasan dibuat saat instalasi (pilihan bawaan di Termux, Linux, dan macOS).
 
 <details>
 <summary><b>Panel Pterodactyl</b></summary>
