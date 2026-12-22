@@ -141,10 +141,9 @@ Kendalikan agent dari Telegram: chat, menerima file atau ZIP, pengingat, dan tug
 
 ## Keamanan
 
-> [!WARNING]
-> - **Jangan bagikan** `config.json` (API key) dan `telegram.json` (token bot).
-> - `/auto all` menyetujui semua permintaan izin, termasuk perintah shell.
-> - Pasang skill atau plugin hanya dari sumber tepercaya.
+- File `config.json` dan `telegram.json` berisi kredensial API dan token bot.
+- `/auto all` menyetujui semua permintaan izin, termasuk perintah shell.
+- Pasang skill atau plugin hanya dari sumber tepercaya.
 
 ## Pembaruan
 
