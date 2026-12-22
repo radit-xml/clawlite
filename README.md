@@ -1,52 +1,83 @@
 <div align="center">
 
-<img src="banner.svg" alt="ClawLite, AI Agent di terminal HP lo" width="100%">
+<img src="banner.svg" alt="ClawLite, AI Agent untuk terminal Android" width="100%">
 
 <br>
 
-![Python](https://img.shields.io/badge/Python-3-e5383b?style=for-the-badge&logo=python&logoColor=white)
-![Termux](https://img.shields.io/badge/Android-Termux-0f1012?style=for-the-badge&logo=android&logoColor=white)
-![Telegram](https://img.shields.io/badge/Telegram-Gateway-e5383b?style=for-the-badge&logo=telegram&logoColor=white)
-![Deps](https://img.shields.io/badge/dependensi-cuma_2-f5f5f5?style=for-the-badge&labelColor=0f1012)
+![Python](https://img.shields.io/badge/Python-3-e5383b?style=flat-square&logo=python&logoColor=white)
+![Termux](https://img.shields.io/badge/Android-Termux-0f1012?style=flat-square&logo=android&logoColor=white)
+![Telegram](https://img.shields.io/badge/Telegram-Gateway-e5383b?style=flat-square&logo=telegram&logoColor=white)
 
-**Ngoding, riset, dan ngurus file langsung dari HP. Gak perlu laptop.**
+**AI Agent ringan untuk menulis kode, riset, dan mengelola file langsung dari ponsel.**
 
-[Pasang](#pasang-dalam-1-menit) · [Fitur](#bisa-ngapain-aja) · [Telegram](#clawlite-gateway) · [Panduan](PANDUAN.md) · [FAQ](#faq)
+[Instalasi](#instalasi) · [Fitur](#fitur) · [Penggunaan](#penggunaan) · [Telegram Gateway](#telegram-gateway) · [Keamanan](#keamanan) · [Panduan](PANDUAN.md)
 
 </div>
 
 ---
 
+## Tentang
+
+ClawLite adalah AI Agent berbasis terminal yang dirancang untuk Android (Termux) dan juga berjalan di Windows, macOS, Linux, serta panel Pterodactyl. Agent bekerja di dalam folder `Workspace`, meminta izin sebelum mengubah file atau menjalankan perintah, dan dapat dikendalikan dari Telegram.
+
 <div align="center">
 <img src="demo.svg" alt="Ilustrasi sesi ClawLite" width="100%">
 </div>
 
-## Pasang dalam 1 menit
+## Fitur
 
-**Termux** (Android):
+| Fitur | Keterangan |
+|---|---|
+| **Agentic coding** | Membaca, menulis, mengedit file, menjalankan perintah, dan memeriksa sintaks |
+| **Akses web** | Mencari dan membaca halaman web |
+| **Tampilan langsung** | Proses berpikir, tool, dan jawaban tampil secara real time |
+| **Multi provider** | Ganti provider, model, API key, dan think effort kapan saja |
+| **Mode UltraDeep** | Penalaran lebih dalam, subagent, dan pemeriksaan ulang |
+| **Skill dan plugin** | Dipasang langsung dari tautan GitHub |
+| **Memory** | Profil, ingatan jangka panjang, dan riwayat sesi |
+| **Gambar** | Membaca gambar pada model yang mendukung |
+
+## Cara kerja
+
+```mermaid
+flowchart LR
+    A([Tugas]) --> B[Perencanaan]
+    B --> C[Eksekusi tool]
+    C --> D{Perlu izin?}
+    D -- Ya --> E[Persetujuan pengguna]
+    D -- Tidak --> F[Verifikasi]
+    E --> F
+    F --> G([Laporan])
+```
+
+## Instalasi
+
+### Android (Termux)
+
+**1.** Berikan akses penyimpanan, lalu pilih **Izinkan**:
 
 ```bash
 termux-setup-storage
 ```
 
-Pencet **Izinkan**, lalu:
+**2.** Unduh dan jalankan ClawLite:
 
 ```bash
 pkg install -y git python
 git config --global --add safe.directory /storage/emulated/0/ClawLite
-git clone https://github.com/USERNAME/ClawLite /storage/emulated/0/ClawLite
+git clone https://github.com/radit-xml/clawlite /storage/emulated/0/ClawLite
 cd /storage/emulated/0/ClawLite && python clawlite.py
 ```
 
 > [!TIP]
-> Semua proyek bisa dicek lewat **ZArchiver > Memori perangkat > ClawLite > Workspace**.
+> Hasil kerja agent ada di **Penyimpanan internal > ClawLite > Workspace**. Buka dengan **File Manager / ZArchiver / MT Manager (rekomendasi)**.
 
 <details>
-<summary><b>Windows · macOS · Linux</b></summary>
+<summary><b>Windows, macOS, dan Linux</b></summary>
 
 ```bash
-git clone https://github.com/USERNAME/ClawLite
-cd ClawLite
+git clone https://github.com/radit-xml/clawlite
+cd clawlite
 python clawlite.py
 ```
 
@@ -55,12 +86,14 @@ python clawlite.py
 <details>
 <summary><b>Panel Pterodactyl</b></summary>
 
-Pakai egg Python, upload semua file, set startup file ke `start.py`. Di panel yang jalan mode Gateway.
+Gunakan egg Python, unggah semua file, lalu atur startup file ke `start.py`. Di panel, ClawLite berjalan dalam mode Gateway.
 
 </details>
 
 <details>
-<summary><b>Dependensi gagal terpasang?</b></summary>
+<summary><b>Dependensi gagal terpasang</b></summary>
+
+Dependensi dipasang otomatis saat pertama dijalankan. Jika gagal, jalankan:
 
 ```bash
 pip install -r requirements.txt
@@ -68,98 +101,61 @@ pip install -r requirements.txt
 
 </details>
 
-## Bisa ngapain aja
+## Penggunaan
 
-| | |
-|---|---|
-| **Kerja beneran**<br>Baca, tulis, edit file, jalanin command, cek sintaks | **Internet**<br>Cari dan baca halaman web |
-| **Live di terminal**<br>Thinking, tool, dan jawaban tampil langsung | **Bebas pilih otak**<br>Ganti provider, model, dan API key kapan aja |
-| **Mode UltraDeep**<br>Mikir lebih lama, pakai subagent, periksa ulang | **Skill & plugin**<br>Pasang dari link GitHub, tinggal suruh |
-| **Ingat proyek lo**<br>Memory, profil, dan riwayat sesi | **Baca gambar**<br>Butuh model yang support gambar |
-
-```mermaid
-flowchart LR
-    A([Lo kasih tugas]) --> B[Mikir & rencana]
-    B --> C[Pakai tool]
-    C --> D{Perlu izin?}
-    D -- ya --> E[Lo setujui]
-    D -- gak --> F[Periksa hasil]
-    E --> F
-    F --> G([Laporan jujur])
-```
-
-## Mulai pakai
-
-1. Jalankan, lalu pilih **provider** di setup
-2. Isi **API key** punya lo sendiri
+1. Pilih **provider** pada layar setup
+2. Masukkan **API key** milik sendiri
 3. Pilih **model**
-4. Ketik tugasnya, misal: `bikinin to-do list pakai HTML`
+4. Ketik tugas, contoh: `Buat aplikasi to-do list dengan HTML`
+
+Preset yang tersedia: Gemini, Claude, OpenAI, xAI, OpenRouter, Groq, DeepSeek, Mistral, Together, Ollama, dan server custom berformat OpenAI.
 
 > [!NOTE]
-> Preset: Gemini, Claude, OpenAI, xAI, OpenRouter, Groq, DeepSeek, Mistral, Together, Ollama, atau server custom format OpenAI. API bisa berbayar. Kualitas hasil tergantung model dan effort.
+> Penggunaan API dapat dikenai biaya oleh provider. Kualitas hasil bergantung pada model dan think effort yang dipilih.
 
 <details>
-<summary><b>Contekan tombol dan perintah</b></summary>
+<summary><b>Daftar tombol dan perintah</b></summary>
 
 | Tombol / perintah | Fungsi |
 |---|---|
-| `Enter` | kirim |
-| `Alt+Enter` | baris baru |
-| `Esc` 3x / `Ctrl+C` | stop AI |
-| `Ctrl+O` | buka blok yang diringkas |
-| `/model` `/api` `/key` | atur model |
-| `/effort` | atur think effort |
-| `/ultradeep-agent on` | mode mikir dalam |
-| `/btw` | nanya sampingan |
-| `/sessions` `/resume` | lanjut proyek lama |
-| `/help` | semua perintah |
+| `Enter` | Kirim pesan |
+| `Alt+Enter` | Baris baru |
+| `Esc` 3x / `Ctrl+C` | Hentikan agent |
+| `Ctrl+O` | Buka blok yang diringkas |
+| `/model` `/api` `/key` | Atur model dan provider |
+| `/effort` | Atur think effort |
+| `/ultradeep-agent on` | Aktifkan Mode UltraDeep |
+| `/btw` | Bertanya tanpa mengganggu tugas |
+| `/sessions` `/resume` | Lanjutkan sesi lama |
+| `/help` | Semua perintah |
 
 </details>
 
-## ClawLite Gateway
+## Telegram Gateway
 
-Kontrol agent dari **Telegram**: chat, terima file atau ZIP, pasang pengingat dan tugas terjadwal.
+Kendalikan agent dari Telegram: chat, menerima file atau ZIP, pengingat, dan tugas terjadwal.
 
-1. Bikin bot di [@BotFather](https://t.me/BotFather)
-2. Jalankan `python clawlite.py gateway`, tempel token
-3. Kirim kode `/pair` yang muncul ke private chat bot
+1. Buat bot melalui [@BotFather](https://t.me/BotFather)
+2. Jalankan `python clawlite.py gateway`, lalu masukkan token
+3. Kirim kode `/pair` yang muncul di terminal ke private chat bot
 
 ## Keamanan
 
 > [!WARNING]
 > - **Jangan bagikan** `config.json` (API key) dan `telegram.json` (token bot).
-> - `/auto all` menyetujui semua izin, termasuk command shell.
-> - Pasang skill atau plugin hanya dari sumber terpercaya.
+> - `/auto all` menyetujui semua permintaan izin, termasuk perintah shell.
+> - Pasang skill atau plugin hanya dari sumber tepercaya.
 
-## FAQ
-
-<details>
-<summary><b>Gratis?</b></summary>
-
-Script-nya bisa dipakai, tapi pemakaian model mengikuti harga provider lo.
-
-</details>
-
-<details>
-<summary><b>Harus pakai laptop?</b></summary>
-
-Enggak. Cukup HP Android dengan Termux.
-
-</details>
-
-<details>
-<summary><b>Update versi baru?</b></summary>
+## Pembaruan
 
 ```bash
 cd /storage/emulated/0/ClawLite && git pull
 ```
 
-</details>
-
 ---
 
 <div align="center">
 
-**Suka? Kasih bintang di repo ini.**
+Jika ClawLite bermanfaat, berikan bintang pada repository ini.
 
 </div>
