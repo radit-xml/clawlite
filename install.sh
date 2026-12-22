@@ -3,26 +3,26 @@
 
 warna() {
     M=$'\033[38;2;229;56;59m'; P=$'\033[38;2;245;245;245m'; A=$'\033[38;2;139;141;148m'
-    BM=$'\033[48;2;229;56;59m'; BP=$'\033[48;2;245;245;245m'; B=$'\033[1m'; N=$'\033[0m'
+    BM=$'\033[48;2;229;56;59m'; BP=$'\033[48;2;245;245;245m'; B=$'\033[1m'; R=$'\033[7m'; N=$'\033[0m'
 }
 
 kepiting() {
     local baris
     if [ "$1" = 1 ]; then
         baris=(
-        "     ${N}${M}█${N}          ${N}${M}█${N} ${N}"
-        "    ${N}${M}▀██${N}        ${N}${M}██▀${N}"
-        "     ${N}${M}▀▀█${N}${M}${BP}▀▀${N}${M}██${N}${M}${BP}▀▀${N}${M}█▀▀${N} ${N}"
-        "       ${N}${M}█${N}${P}${BM}▀${N}${P}${BM}▀${N}${M}██${N}${P}${BM}▀${N}${P}${BM}▀${N}${M}█${N}   ${N}"
-        "      ${N}${M}█${N} ${N}${M}█${N}    ${N}${M}█${N} ${N}${M}█${N}  ${N}"
+        "     ${N}${BM} ${N}          ${N}${BM} ${N} "
+        "    ${N}${M}${R}▄${N}${BM}  ${N}        ${N}${BM}  ${N}${M}${R}▄${N}"
+        "     ${N}${M}${R}▄▄${N}${BM} ${N}${M}${BP}▀▀${N}${BM}  ${N}${M}${BP}▀▀${N}${BM} ${N}${M}${R}▄▄${N} "
+        "       ${N}${BM} ${N}${P}${BM}▀▀${N}${BM}  ${N}${P}${BM}▀▀${N}${BM} ${N}   "
+        "      ${N}${BM} ${N} ${N}${BM} ${N}    ${N}${BM} ${N} ${N}${BM} ${N}  "
         )
     else
         baris=(
-        "    ${N}${M}█${N} ${N}${M}█${N}        ${N}${M}█${N} ${N}${M}█${N}"
-        "    ${N}${M}▀██${N}        ${N}${M}██▀${N}"
-        "     ${N}${M}▀▀█${N}${M}${BP}▀▀${N}${M}██${N}${M}${BP}▀▀${N}${M}█▀▀${N} ${N}"
-        "       ${N}${M}█${N}${P}${BM}▀${N}${P}${BM}▀${N}${M}██${N}${P}${BM}▀${N}${P}${BM}▀${N}${M}█${N}   ${N}"
-        "      ${N}${M}█${N} ${N}${M}█${N}    ${N}${M}█${N} ${N}${M}█${N}  ${N}"
+        "    ${N}${BM} ${N} ${N}${BM} ${N}        ${N}${BM} ${N} ${N}${BM} ${N}"
+        "    ${N}${M}${R}▄${N}${BM}  ${N}        ${N}${BM}  ${N}${M}${R}▄${N}"
+        "     ${N}${M}${R}▄▄${N}${BM} ${N}${M}${BP}▀▀${N}${BM}  ${N}${M}${BP}▀▀${N}${BM} ${N}${M}${R}▄▄${N} "
+        "       ${N}${BM} ${N}${P}${BM}▀▀${N}${BM}  ${N}${P}${BM}▀▀${N}${BM} ${N}   "
+        "      ${N}${BM} ${N} ${N}${BM} ${N}    ${N}${BM} ${N} ${N}${BM} ${N}  "
         )
     fi
     printf '%s\033[K\n' "${baris[@]}"
@@ -190,14 +190,15 @@ selesai() {
     printf '%s✓ Instalasi selesai%s\n\n' "$B$P" "$N"
     printf '  Hasil kerja:\n  %s/Workspace\n\n' "$DIR"
     if [ "$PINTASAN" = 1 ]; then
-        printf '  Jalankan (di terminal baru):\n  %sclawlite%s\n' "$M" "$N"
+        printf '  Jalankan (tutup & buka lagi terminal):\n  %sclawlite%s\n' "$M" "$N"
     else
         printf '  Jalankan:\n  %scd %s\n  %s clawlite.py%s\n' "$M" "$DIR" "$PY" "$N"
     fi
     printf '\n  Di layar setup: pilih provider, isi\n  API key, lalu pilih model.\n'
     garis
     if [ "$TTY" = 1 ] && tanya "Jalankan ClawLite sekarang?"; then
-        cd "$DIR" && exec "$PY" clawlite.py </dev/tty
+        # <&1 = terminal asli; macOS menolak input dari /dev/tty
+        cd "$DIR" && exec "$PY" clawlite.py <&1
     fi
 }
 

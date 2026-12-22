@@ -945,7 +945,9 @@ def bingkai_transisi(t, nyala, baris_layar, rows, kolom):
             n = acak(langkah, i)
             geser = (n % 9) - 4 if n % 3 == 0 else 0
             if n % 4 == 1:
-                b = [(f"fg:{awal.gradasi((n % 100) / 100)}", x) for _, x in b]
+                warna = awal.gradasi((n % 100) / 100)
+                b = [(f"bg:{warna}" if s.startswith("bg:") else f"fg:{warna} reverse" if "reverse" in s
+                      else f"fg:{warna}" if s else s, x) for s, x in b]
             hasil.append([("", " " * (4 + geser))] + b)
         hasil = tengah(hasil)
         for k in range(rows // 3):
@@ -1846,7 +1848,9 @@ class Tampilan:
 
     def animasi(self, nyala):
         rows = self.ukuran()[0]
-        kepala = ["".join(x[1] for x in b) for b in awal.kepiting_mini(False)] if rows >= 20 else ["ClawLite"]
+        def huruf(gaya, x):     # versi teks polos: sel berwarna latar harus tetap kelihatan
+            return "█" if gaya.startswith("bg:") else "▀" if "reverse" in gaya else x
+        kepala = ["".join(huruf(*x) for x in b) for b in awal.kepiting_mini(False)] if rows >= 20 else ["ClawLite"]
         d = {"nyala": nyala, "t0": None, "event": threading.Event(),
              "layar": kepala + [S["garis"] * 30] + list(self.layar_chat)}
         self.anim = d

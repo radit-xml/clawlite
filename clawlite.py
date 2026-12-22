@@ -2018,9 +2018,9 @@ def kepiting():
         for a, b in zip(atas, bawah):
             a, b = warna.get(a), warna.get(b)
             if a and b:
-                seni.append("█" if a == b else "▀", style=a if a == b else f"{a} on {b}")
+                seni.append(" " if a == b else "▀", style=f"on {a}" if a == b else f"{a} on {b}")
             elif a or b:
-                seni.append("▀" if a else "▄", style=a or b)
+                seni.append("▄", style=f"{a} reverse" if a else b)
             else:
                 seni.append(" ")
         seni.append("\n")
@@ -2249,7 +2249,18 @@ def interaktif(cfg, awal, tui):
         elif hasil != "dashboard":
             return
 
+def perbaiki_input_mac():
+    """macOS tidak bisa memantau /dev/tty (OSError 22), jadi input dipindah ke terminal aslinya."""
+    if sys.platform != "darwin":
+        return
+    try:
+        if os.ttyname(0) == "/dev/tty" and os.isatty(1):
+            os.dup2(1, 0)
+    except OSError:
+        pass
+
 def main():
+    perbaiki_input_mac()
     os.makedirs(WORKSPACE, exist_ok=True)
     os.makedirs(SHARED, exist_ok=True)
     os.makedirs(PREF, exist_ok=True)

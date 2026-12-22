@@ -134,10 +134,13 @@ def balok(piksel, kiri=""):
     for n, (atas, bawah) in enumerate(zip(piksel[::2], piksel[1::2])):
         hasil.append(("", ("\n" if n else "") + kiri))
         for a, b in zip(atas, bawah):
+            # warna latar mengisi satu sel penuh, jadi tidak ada celah antar baris (mis. Terminal macOS)
             if a and b:
-                hasil.append((f"fg:{a}", "█") if a == b else (f"fg:{a} bg:{b}", "▀"))
-            elif a or b:
-                hasil.append((f"fg:{a or b}", "▀" if a else "▄"))
+                hasil.append((f"bg:{a}", " ") if a == b else (f"fg:{a} bg:{b}", "▀"))
+            elif a:
+                hasil.append((f"fg:{a} reverse", "▄"))
+            elif b:
+                hasil.append((f"fg:{b}", "▄"))
             else:
                 hasil.append(("", " "))
     return hasil
@@ -850,6 +853,8 @@ def dashboard(cl, cfg):
                     warna = gradasi(i / max(1, hari - 1))
                 baris += [(f"fg:{warna}", h * tebal), ("", " " * (kol - tebal))]
             isi.append(baris)
+        if not any(v for _, v in isi_data):
+            isi[len(isi) // 2] = [("class:redup", "belum ada pemakaian".center(lebar - 4).rstrip())]
         label = []
         for i, (t, _) in enumerate(isi_data):
             nama = HARI[t.tm_wday] if kol >= 3 else HARI[t.tm_wday][0]
@@ -953,8 +958,9 @@ def dashboard(cl, cfg):
             kanan += grafik(kanan_w, 14 if kanan_w >= 46 else 7, 6 if rows >= 30 else 4)
         kanan += [[]] + konteks(kanan_w)
         isi = _jejer([kiri, kanan], 2)
-        bawah = kaki(min(lebar, 60))
-        return kepala + isi + [[]] * max(0, rows - len(kepala) - len(isi) - 1) + bawah
+        hasil = kepala + isi + [[]] + kaki(min(lebar, 60))
+        tepi = [("", " " * max(0, (kolom - 2 - lebar) // 2))]
+        return [[]] * max(0, (rows - len(hasil)) // 2) + [tepi + b for b in hasil]
 
     def teks():
         rows, kolom = ukuran()
