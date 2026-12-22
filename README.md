@@ -154,9 +154,25 @@ Kendalikan agent dari Telegram: chat, menerima file atau ZIP, pengingat, dan tug
 
 ## Pembaruan
 
+**Android (Termux)**
+
 ```bash
 cd /storage/emulated/0/ClawLite && git pull
 ```
+
+**Linux & macOS**
+
+```bash
+cd ~/ClawLite && git pull
+```
+
+**Windows (PowerShell)**
+
+```powershell
+cd $HOME\ClawLite; git pull
+```
+
+Setelah pembaruan selesai, tutup ClawLite lalu jalankan kembali dengan `clawlite`.
 
 ---
 
