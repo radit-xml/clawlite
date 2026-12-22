@@ -5,11 +5,13 @@ Panduan resmi cara pakai ClawLite. AI membaca bab yang relevan lewat tool read_g
 Urutan buat pemula: Mulai dan jalanin -> Ganti model dan API key -> Dashboard -> Layar chat -> Izin dan /auto.
 
 ## Mulai dan jalanin (pasang pertama kali)
-Termux:
-1. Taruh folder ClawLite di penyimpanan bersama (contoh /storage/emulated/0/ClawLite).
-2. Masuk ke foldernya, jalankan `python clawlite.py` (atau `clawlite` kalau sudah dibuat alias).
-3. Dependensi (rich, prompt_toolkit) dipasang otomatis.
-4. Setup: pilih provider, isi API key, pilih model, pilih fitur.
+Termux, cukup satu perintah:
+`curl -fsSL https://raw.githubusercontent.com/radit-xml/clawlite/main/install.sh | bash`
+Installer mengurus izin penyimpanan, paket (git, python, python-pip), unduhan, lalu menjalankan ClawLite di
+/storage/emulated/0/ClawLite. Menjalankan ulang perintah yang sama akan memperbarui ClawLite.
+
+Sesudah terpasang: `cd /storage/emulated/0/ClawLite && python clawlite.py`.
+Setup pertama: pilih provider, isi API key, pilih model, pilih fitur.
 
 Panel Pterodactyl (egg Python): upload semua file, startup file `start.py`. Di panel yang jalan mode Gateway.
 

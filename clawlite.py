@@ -11,16 +11,21 @@ if __name__ == "__main__" and os.name == "nt" and not sys.flags.utf8_mode:      
         sys.exit(130)
 
 def pasang_dependensi():
-    """Cuma rich & prompt_toolkit, cuma yang belum ada. Gak nyentuh paket sistem."""
+    """Cuma rich & prompt_toolkit, cuma yang belum ada. Di Termux, pip dipasang dulu kalau belum ada."""
     import importlib.util
     kurang = [pkg for mod, pkg in (("rich", "rich"), ("prompt_toolkit", "prompt_toolkit"))
               if importlib.util.find_spec(mod) is None]
     if not kurang:
         return
     print("ClawLite: pasang dependensi (sekali aja):", " ".join(kurang), flush=True)
+    if importlib.util.find_spec("pip") is None and shutil.which("pkg"):      # Termux: pip itu paket sendiri
+        print("ClawLite: pasang pip dulu...", flush=True)
+        subprocess.call(["pkg", "install", "-y", "python-pip"])
+        importlib.invalidate_caches()
     perintah = [sys.executable, "-m", "pip", "install", "--disable-pip-version-check", *kurang]
     if subprocess.call(perintah) and subprocess.call(perintah + ["--break-system-packages"]):
-        sys.exit("Gagal pasang otomatis. Cek koneksi, terus jalanin: pip install " + " ".join(kurang))
+        sys.exit("Gagal pasang otomatis. Cek koneksi. Di Termux jalanin: pkg upgrade -y && pkg install -y python-pip\n"
+                 "Terus: python -m pip install " + " ".join(kurang))
 
 pasang_dependensi()
 import urllib.request, urllib.error, urllib.parse, zipfile, gzip, io, ipaddress, socket

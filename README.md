@@ -54,20 +54,13 @@ flowchart LR
 
 ### Android (Termux)
 
-**1.** Berikan akses penyimpanan, lalu pilih **Izinkan**:
+Salin satu perintah ini ke Termux:
 
 ```bash
-termux-setup-storage
+curl -fsSL https://raw.githubusercontent.com/radit-xml/clawlite/main/install.sh | bash
 ```
 
-**2.** Unduh dan jalankan ClawLite:
-
-```bash
-pkg install -y git python
-git config --global --add safe.directory /storage/emulated/0/ClawLite
-git clone https://github.com/radit-xml/clawlite /storage/emulated/0/ClawLite
-cd /storage/emulated/0/ClawLite && python clawlite.py
-```
+Installer akan meminta izin penyimpanan, memasang paket yang dibutuhkan, mengunduh ClawLite, menampilkan panduan di terminal, lalu menjalankannya.
 
 > [!TIP]
 > Hasil kerja agent ada di **Penyimpanan internal > ClawLite > Workspace**. Buka dengan **File Manager / ZArchiver / MT Manager (rekomendasi)**.
