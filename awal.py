@@ -423,6 +423,26 @@ def tunggu(cl, langkah, judul, fungsi):
             app.exit(result=hasil)
     return app.run(pre_run=lambda: app.create_background_task(jalan()))
 
+# ================================================================ update
+def layar_update(cl):
+    """Konfirmasi + unduh. Return True kalau versi baru sudah terpasang."""
+    u = cl.fitur.UPDATE
+    muat = max(3, _ukuran()[0] - 18)
+    catatan = ["· " + c for c in u["catatan"][:muat]]
+    if len(u["catatan"]) > muat:
+        catatan.append(f"· dan {len(u['catatan']) - muat} lainnya")
+    sub = f"v{u['lokal']} → v{u['baru']}" + ("\n\nYang baru:\n" + "\n".join(catatan) if catatan else "")
+    try:
+        if menu(cl, 0, "Update ClawLite", sub, [("Update sekarang", ""), ("Nanti aja", "")]) != 0:
+            return False
+        galat, e = tunggu(cl, 0, "Mengunduh update", cl.fitur.pasang_update)
+        if e is not None or galat:
+            menu(cl, 0, "Update gagal", str(galat or e), [("Oke", "")])
+            return False
+        return True
+    except (Keluar, KeyboardInterrupt, EOFError):
+        return False
+
 # ================================================================ onboarding
 PROVIDER = [("openrouter", "OpenRouter", "banyak model, 1 key"), ("openai", "OpenAI", "model GPT"),
             ("claude", "Anthropic", "model Claude"), ("gemini", "Google Gemini", "model Gemini"),
@@ -450,10 +470,16 @@ def ambil_model(nama, p):
         simpan_harga_openrouter(data)
     return sorted(m["id"].removeprefix("models/") for m in data if isinstance(m, dict) and m.get("id"))
 
-def _pesan_galat(e, key):
+def _pesan_galat(e, key, p=None, nama=""):
     if isinstance(e, urllib.error.HTTPError):
         if e.code in (401, 403):
-            return f"Key ditolak server ({e.code})."
+            teks = f"Key ditolak server ({e.code})."
+            if p:      # biar ketahuan key-nya dikirim ke mana dan yang diterima seperti apa
+                server = urllib.parse.urlsplit(p["base_url"]).netloc
+                teks += f"\nProvider: {nama} ({server})"
+                if len(key) > 12:
+                    teks += f"\nKey terbaca: {key[:4]}...{key[-4:]} ({len(key)} karakter)"
+            return teks
         teks = f"Server jawab {e.code}."
     else:
         teks = f"Gak bisa nyambung: {e}"[:200]
@@ -485,25 +511,34 @@ def onboarding(cl, cfg):
     try:
         while True:
             if langkah == 1:
-                posisi = next((i for i, x in enumerate(PROVIDER) if x[0] == d.get("aktif")), 0) \
-                    if os.path.exists(cl.CONFIG) or "custom" in d["providers"] else 0
+                # provider custom yang sudah disimpan ikut tampil, biar key gak nyasar ke server lain
+                daftar = [(n, n, "custom tersimpan") for n in d["providers"] if n not in cl.PRESETS] + PROVIDER
+                # config belum ada: mulai dari atas, bukan dari bawaan "gemini"
+                posisi = next((i for i, x in enumerate(daftar) if x[0] == d.get("aktif")), 0) \
+                    if os.path.exists(cl.CONFIG) or d["providers"] else 0
                 n = menu(cl, 1, "Pilih provider AI", "Bisa diganti kapan aja pakai /api",
-                         [(l, k) for _, l, k in PROVIDER], posisi)
+                         [(l, k) for _, l, k in daftar], posisi)
                 if n == BALIK:
                     if os.path.exists(cl.CONFIG):
                         return False
                     continue
-                nama = PROVIDER[n][0]
+                nama = daftar[n][0]
                 if nama == "custom":
                     nm = isian(cl, 1, "Nama provider custom", "bebas, contoh: serverku")
                     if nm == BALIK or not nm:
                         continue
                     nama = re.sub(r"[^a-z0-9_-]", "", nm.lower())
-                    url = isian(cl, 1, "Base URL", "contoh https://host/v1",
-                                awal=d["providers"].get(nama, {}).get("base_url", "https://"))
-                    if url == BALIK or not nama or nama in cl.PRESETS or not url.startswith(("http://", "https://")) \
-                            or len(url) < 10:
+                    if not nama or nama in cl.PRESETS:
                         continue
+                    url, salah = d["providers"].get(nama, {}).get("base_url", ""), ""
+                    while True:
+                        url = isian(cl, 1, "Base URL", "contoh https://host/v1", awal=url, galat=salah)
+                        if url == BALIK or cl.rapikan_url(url):
+                            break
+                        salah = "Itu bukan alamat server."
+                    if url == BALIK:
+                        continue
+                    url = cl.rapikan_url(url)
                     d["providers"].setdefault(nama, {"format": "openai", "model": "", "key": ""})["base_url"] = url
                 d["aktif"] = nama
                 cl.provider(d)
@@ -517,16 +552,16 @@ def onboarding(cl, cfg):
                     if k == BALIK:
                         langkah = 1
                         continue
-                    p["key"] = k or p["key"]
+                    p["key"] = cl.rapikan_key(k) or p["key"]
                     if not p["key"]:
                         galat = "Key-nya kosong."
                         continue
                 hasil, e = tunggu(cl, 2, "Ngetes koneksi", lambda: ambil_model(d["aktif"], p))
                 if e is not None:
-                    n = menu(cl, 2, "Koneksi gagal", _pesan_galat(e, p["key"]),
+                    n = menu(cl, 2, "Koneksi gagal", _pesan_galat(e, p["key"], p, d["aktif"]),
                              [("Ulangi / ganti key", ""), ("Lanjut aja", "isi nama model manual")])
                     if n != 1:
-                        galat = _pesan_galat(e, p["key"])
+                        galat = _pesan_galat(e, p["key"], p, d["aktif"])
                         if n == BALIK:
                             langkah = 1
                         continue
@@ -728,6 +763,17 @@ def dashboard(cl, cfg):
     def item():
         return daftar_sesi + (lain if lebar_lebar() else [])
 
+    def kabar():
+        return cl.fitur.UPDATE["baru"]
+
+    def posisi():
+        """-1 = tombol Update (hanya ada kalau versi baru tersedia)."""
+        return max(-1 if kabar() else 0, min(pos[0], len(item()) - 1))
+
+    def pilihan():
+        n = posisi()
+        return ("update", None) if n < 0 else item()[n]
+
     def data():
         if time.time() - cache["waktu"] > 2:
             cache.update(waktu=time.time(), hari=rekap(cfg, time.strftime("%Y-%m-%d")),
@@ -752,10 +798,11 @@ def dashboard(cl, cfg):
         if hapus["sesi"]:
             hapus["ya"] = not hapus["ya"]
             return
-        pos[0] = (min(pos[0], len(item()) - 1) + n) % len(item())
+        awal = -1 if kabar() else 0
+        pos[0] = (posisi() - awal + n) % (len(item()) - awal) + awal
 
     def terpilih():
-        jenis, d = item()[min(pos[0], len(item()) - 1)]
+        jenis, d = pilihan()
         return d[0] if jenis == "sesi" else None
 
     def tanya_hapus():
@@ -782,6 +829,8 @@ def dashboard(cl, cfg):
 
     def judul():
         hasil = [("class:merah bold", "Claw"), ("class:judul", "Lite")]
+        if cl.fitur.UPDATE["lokal"]:
+            hasil.append(("class:redup", f" v{cl.fitur.UPDATE['lokal']}"))
         if ultra:
             hasil += [("", " ")] + teks_kosmik("✦ ULTRADEEP ✦")
         return hasil
@@ -863,6 +912,20 @@ def dashboard(cl, cfg):
         nama = f"{hari} HARI" if hari == 7 else f"PEMAKAIAN {hari} HARI"
         return _kotak(isi, lebar, garis, nama, "token")
 
+    def kotak_update(lebar):
+        if not kabar() or hapus["sesi"]:
+            return []
+        aktif = posisi() < 0
+        tombol = " ❯ Update " if aktif else " [Update] "
+        dalam = lebar - 4
+        ruang = dalam - get_cwidth(tombol) - 1
+        aksi = klik("update")
+        atas = _pas(f"Versi baru v{kabar()}", ruang)
+        bawah = _pas(f"kamu pakai v{cl.fitur.UPDATE['lokal']}", dalam)
+        return _kotak([[("class:judul", atas, aksi), ("", " ", aksi),
+                        ("class:pilih" if aktif else "class:merah bold", tombol, aksi)],
+                       [("class:redup", bawah, aksi)]], lebar, garis_utama)
+
     def kotak_hapus(lebar):
         dalam = lebar - 2
         nama = cl.bersih(hapus["sesi"].get("judul") or "(tanpa judul)")
@@ -879,7 +942,7 @@ def dashboard(cl, cfg):
         if hapus["sesi"]:
             return kotak_hapus(lebar)
         semua = item()
-        aktif_pos = min(pos[0], len(semua) - 1)
+        aktif_pos = posisi()
         muat = max(1, muat)
         awal = max(0, min(aktif_pos - muat // 2, len(semua) - muat))
         dalam = lebar - 2
@@ -901,11 +964,10 @@ def dashboard(cl, cfg):
             isi.append([("class:pilih" if aktif else "", kiri, aksi),
                         ("class:pilih" if aktif else "class:redup", ekor, aksi)])
         sisa = len(semua) - muat
-        return _kotak(isi, lebar, garis, "SESI", f"{aktif_pos + 1}/{len(semua)}" if sisa > 0 else "", rapat=True)
+        return _kotak(isi, lebar, garis, "SESI", f"{max(0, aktif_pos) + 1}/{len(semua)}" if sisa > 0 else "", rapat=True)
 
     def konteks(lebar):
-        semua = item()
-        jenis, d = semua[min(pos[0], len(semua) - 1)]
+        jenis, d = pilihan()
         tok = d[1] if jenis == "sesi" else 0
         pct = min(999, round(100 * tok / max(1, batas)))
         kanan = f"{pct}% · {angka(tok)}/{angka(batas)}"
@@ -936,11 +998,12 @@ def dashboard(cl, cfg):
             d = data()
             stat = [[("class:redup", "hari "), ("class:judul", angka(d["hari"]["in"] + d["hari"]["out"])),
                      ("class:redup", "  bulan "), ("class:judul", angka(d["bulan"]["in"] + d["bulan"]["out"]))]]
-        chart = grafik(lebar, 7) if rows >= 34 else []
+        baru = kotak_update(lebar)
+        chart = grafik(lebar, 7) if rows >= (38 if baru else 34) else []
         bawah = (konteks(lebar) if rows >= 22 else []) + kaki(lebar)
-        sisa = rows - len(kepala) - len(stat) - len(chart) - len(bawah) - 2
+        sisa = rows - len(kepala) - len(baru) - len(stat) - len(chart) - len(bawah) - 2
         kotak = kotak_sesi(lebar, min(sisa, len(item())))
-        hasil = kepala + stat + chart + kotak
+        hasil = kepala + baru + stat + chart + kotak
         return hasil + [[]] * max(0, rows - len(hasil) - len(bawah)) + bawah
 
     def tata_lebar(rows, kolom):
@@ -952,7 +1015,9 @@ def dashboard(cl, cfg):
         seni = maskot(besar=rows >= 28 or not ultra) if rows >= 22 else []
         seni = [[("", " " * max(0, (kiri_w - _lebar(b)) // 2))] + b for b in seni]
         kiri = seni + ([[]] if seni else [])
-        kiri += kotak_sesi(kiri_w, min(rows - len(kiri) - 6, len(item())))
+        baru = kotak_update(lebar)
+        kepala += baru
+        kiri += kotak_sesi(kiri_w, min(rows - len(baru) - len(kiri) - 6, len(item())))
         kanan = statistik(kanan_w, tiga=kanan_w >= 48)
         if rows >= 20:
             kanan += grafik(kanan_w, 14 if kanan_w >= 46 else 7, 6 if rows >= 30 else 4)
@@ -985,8 +1050,7 @@ def dashboard(cl, cfg):
     def ok(e):
         if hapus["sesi"]:
             return jawab_hapus(hapus["ya"])
-        semua = item()
-        jenis, d = semua[min(pos[0], len(semua) - 1)]
+        jenis, d = pilihan()
         selesai(e.app, jenis, d[0] if d else None)
 
     @kb.add("n")

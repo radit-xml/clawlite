@@ -132,7 +132,7 @@ Preset yang tersedia: Gemini, Claude, OpenAI, xAI, OpenRouter, Groq, DeepSeek, M
 | `/model` `/api` `/key` | Atur model dan provider |
 | `/effort` | Atur think effort |
 | `/ultradeep-agent on` | Aktifkan Mode UltraDeep |
-| `/btw` | Bertanya tanpa mengganggu tugas |
+| `/btw` | Bertanya sampingan, atau mengirim masukan ke agent yang sedang bekerja |
 | `/sessions` `/resume` | Lanjutkan sesi lama |
 | `/help` | Semua perintah |
 
@@ -154,6 +154,20 @@ Kendalikan agent dari Telegram: chat, menerima file atau ZIP, pengingat, dan tug
 
 ## Pembaruan
 
+Ada dua cara memperbarui ClawLite. Versi yang sedang dipakai tampil di bagian atas dashboard.
+
+### Lewat tombol Update (mulai v1.3)
+
+Saat versi baru tersedia, dashboard menampilkan kotak pemberitahuan berisi nomor versinya.
+
+1. Ketuk atau klik tombol **Update**. Dengan keyboard, tekan panah atas sampai tombol menyala, lalu `Enter`.
+2. Baca ringkasan perubahannya.
+3. Pilih **Update sekarang**. ClawLite memperbarui diri lalu memulai ulang secara otomatis.
+
+Pilih **Nanti aja** untuk menunda. `config.json`, `telegram.json`, dan isi folder `Workspace` tidak diubah. Jika ada berkas program yang Anda ubah sendiri dan bentrok dengan versi baru, pembaruan dibatalkan dan berkas tersebut tidak ditimpa.
+
+### Lewat command
+
 **Android (Termux)**
 
 ```bash
@@ -173,6 +187,10 @@ cd $HOME\ClawLite; git pull
 ```
 
 Setelah pembaruan selesai, tutup ClawLite lalu jalankan kembali dengan `clawlite`.
+
+> Pengguna v1.2 atau lebih lama perlu memperbarui lewat command satu kali. Tombol Update baru tersedia sejak v1.3.
+>
+> Tombol Update hanya muncul pada instalasi melalui installer atau `git clone`.
 
 ---
 

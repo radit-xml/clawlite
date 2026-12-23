@@ -33,7 +33,7 @@
         Beres "git dan Python siap"
 
         Langkah 2 "ClawLite"
-        $file = '/*.py', '/AGENTS.md', '/PANDUAN.md', '/requirements.txt'
+        $file = '/*.py', '/AGENTS.md', '/PANDUAN.md', '/requirements.txt', '/version.json'
         if (Test-Path (Join-Path $dir '.git')) {
             git -C $dir sparse-checkout set --no-cone $file
             git -C $dir pull --ff-only

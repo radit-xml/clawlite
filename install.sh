@@ -110,7 +110,7 @@ jalan() {
 
 # hanya file yang dipakai ClawLite yang ditaruh di HP (README, gambar, installer tidak)
 pilih_file() {
-    git -C "$DIR" sparse-checkout set --no-cone '/*.py' '/AGENTS.md' '/PANDUAN.md' '/requirements.txt'
+    git -C "$DIR" sparse-checkout set --no-cone '/*.py' '/AGENTS.md' '/PANDUAN.md' '/requirements.txt' '/version.json'
 }
 
 unduh() {

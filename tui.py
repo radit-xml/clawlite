@@ -2081,6 +2081,18 @@ class Tampilan:
         def baris_baru(e):
             self.input.insert_text("\n")
 
+        milih_btw = di_input & Condition(lambda: bool(self.btw and self.btw.get("pilih") is not None
+                                                     and not self.popup and not self.input.text))
+
+        @kb.add("up", filter=milih_btw, eager=True)
+        @kb.add("down", filter=milih_btw, eager=True)
+        def btw_geser(e):
+            self.btw["pilih"] = 1 - self.btw["pilih"]
+
+        @kb.add("enter", filter=milih_btw, eager=True)
+        def btw_ok(e):
+            self.pilih_btw(self.btw["pilih"])
+
         @kb.add("escape", filter=di_input)
         def esc(e):
             if self.btw and not self.popup:             # Esc pertama cuma nutup panel btw
@@ -2268,6 +2280,26 @@ class Tampilan:
 
     def mulai_btw(self, tanya):
         """Pertanyaan sampingan jalan di thread sendiri, kerjaan utama gak keganggu."""
+        if self.sibuk:            # agent lagi kerja: tanya dulu mau dikirim ke mana
+            self.btw = {"tanya": tanya, "jawab": "", "pilih": 0}
+            return self.segarkan()
+        self.tanya_btw(tanya)
+
+    def pilih_btw(self, n):
+        d = self.btw
+        if not d or d.get("pilih") is None:
+            return
+        if n == 1:
+            return self.tanya_btw(d["tanya"])
+        self.btw = None
+        if self.sibuk and not self.batal_flag:
+            cl.MASUKAN.append(d["tanya"])
+            self.toast("Masukan dikirim, dibaca setelah langkah ini", "ok")
+        else:                     # keburu selesai: jalan sebagai pesan biasa
+            self.antrekan(d["tanya"])
+        self.segarkan()
+
+    def tanya_btw(self, tanya):
         d = self.btw = {"tanya": tanya, "jawab": ""}
         kerjaan = self.status.label if self.sibuk else "lagi nganggur"
         if self.sibuk and self.alat:
@@ -2291,6 +2323,21 @@ class Tampilan:
             return []
         rows, kolom = self.ukuran()
         lebar = max(16, kolom - 4)
+        if d.get("pilih") is not None:
+            def ketuk(n):
+                def tangani(ev):
+                    if ev.event_type == MouseEventType.MOUSE_UP:
+                        return self.pilih_btw(n)
+                    return NotImplemented
+                return tangani
+            hasil = [("class:aksen", "╭─ btw " + "─" * max(0, min(lebar, 56) - 6) + "\n"), ("class:aksen", "│ "),
+                     ("bold", cl.bersih(" ".join(d["tanya"].split()))[:lebar] + "\n")]
+            for n, label in enumerate(("Kirim ke sesi utama", "Tanya aja (ga ganggu)")):
+                aktif = d["pilih"] == n
+                hasil += [("class:aksen", "│ "),
+                          ("class:aksen bold reverse" if aktif else "", (" ❯ " if aktif else "   ") + label + " ", ketuk(n)),
+                          ("", "\n")]
+            return hasil + [("class:aksen", "╰ "), ("class:redup", "↑↓ pilih · enter · esc batal")]
         baris = []
         for b in (d["jawab"] or "mikir" + S["lagi"]).split("\n"):
             baris += textwrap.wrap(b, lebar) or [""]
@@ -2420,10 +2467,18 @@ class Tampilan:
             except BaseException as e:
                 self.cetak(Text(f"{S['gagal']} Error tampilan: {type(e).__name__}: {cl.bersih(e)}", style=ERROR))
             finally:
+                self.batal_flag_akhir = self.batal_flag
                 self.sibuk, self.batal_flag, self.tangkap = False, False, None
                 self.hidup, self.pikir, self.alat, self.ultra = "", None, None, None
                 self.esc_n = 0
                 self.args_kini, self.status.label = None, ""
+                sisa = []
+                while cl.MASUKAN:             # masukan yang belum sempat kebaca
+                    sisa.append(cl.MASUKAN.popleft())
+                if sisa and self.batal_flag_akhir:
+                    self.taruh("\n".join(([self.input.text] if self.input.text else []) + sisa))
+                elif sisa:
+                    self.antrekan("\n".join(sisa))
                 try:
                     self.tutup_grup()
                     self.commit_tasks()

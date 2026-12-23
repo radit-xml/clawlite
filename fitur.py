@@ -584,6 +584,67 @@ def btw(cfg, sesi, pertanyaan, status="", tulis=None):
     return layar.teks or "(gak ada jawaban)"
 
 
+# ---------------------------------------------------------------- update dari GitHub
+UPDATE = {"lokal": "", "baru": "", "catatan": [], "dicek": False}
+
+def _git_app(*perintah, batas=40):
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    r = subprocess.run(["git", "-C", cl.BASE, *perintah], capture_output=True, text=True,
+                       errors="replace", timeout=batas, env=env)
+    if r.returncode:
+        raise RuntimeError((r.stderr or r.stdout).strip()[:300])
+    return r.stdout
+
+def _nomor(versi):
+    return tuple(int(x) for x in re.findall(r"\d+", versi)[:4])
+
+def versi_lokal():
+    """Versi yang terpasang: version.json di commit sekarang, atau file-nya kalau bukan dari git."""
+    for ambil in (lambda: _git_app("show", "HEAD:version.json", batas=20),
+                  lambda: _baca(os.path.join(cl.BASE, "version.json"))):
+        try:
+            return str(json.loads(ambil())["versi"])[:20]
+        except Exception:
+            pass
+    return ""
+
+def cek_update():
+    """Isi UPDATE["baru"] kalau GitHub punya versi lebih tinggi. Gagal (mis. offline) = diam."""
+    UPDATE["lokal"] = cl.bersih(versi_lokal())
+    if not UPDATE["lokal"] or not os.path.isdir(os.path.join(cl.BASE, ".git")):
+        return
+    try:
+        _git_app("fetch", "--quiet")
+        data = json.loads(_git_app("show", "@{u}:version.json"))
+        baru = cl.bersih(str(data["versi"]))[:20]
+        if _nomor(baru) > _nomor(UPDATE["lokal"]):
+            UPDATE["catatan"] = [cl.bersih(" ".join(str(c).split()))[:90] for c in data.get("baru", [])][:12]
+            UPDATE["baru"] = baru
+    except Exception:
+        pass
+
+def mulai_cek_update():
+    """Sekali per jalan, di belakang layar."""
+    if not UPDATE["dicek"]:
+        UPDATE["dicek"] = True
+        threading.Thread(target=cek_update, daemon=True, name="update").start()
+
+def pasang_update():
+    """Return "" kalau berhasil, atau alasan gagalnya. Tidak pernah menimpa file yang diubah user."""
+    try:
+        _git_app("merge", "--ff-only", "--quiet", "@{u}", batas=180)
+        return ""
+    except Exception as e:
+        try:
+            ubah = [b[3:] for b in _git_app("status", "--porcelain", "--untracked-files=no").splitlines()]
+        except Exception:
+            ubah = []
+        if ubah:
+            return ("Ada file ClawLite yang lo ubah: " + ", ".join(ubah[:5]) +
+                    "\nSalin dulu perubahanmu, balikin file itu (git checkout -- nama_file), lalu update lagi.")
+        return cl.bersih(str(e))[:300] or "Update gagal. Cek koneksi."
+
+
 # ---------------------------------------------------------------- skills
 def _baca(path, batas=20000):
     try:

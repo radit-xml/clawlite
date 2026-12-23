@@ -1,0 +1,9 @@
+{
+  "versi": "1.3",
+  "baru": [
+    "Pemberitahuan dan tombol Update di dashboard",
+    "/btw bisa kirim masukan ke agent yang sedang bekerja",
+    "Perbaikan API key yang ditolak saat diisi lewat Setup",
+    "Nomor versi tampil di dashboard"
+  ]
+}

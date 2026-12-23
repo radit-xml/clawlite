@@ -2,7 +2,7 @@
 """ClawLite - sistem AI agent terminal (Termux, Linux, macOS, Windows).
 rich & prompt_toolkit dipasang otomatis kalau belum ada.
 """
-import atexit, http.client, json, os, random, re, shutil, signal, subprocess, sys, textwrap, threading, time
+import atexit, collections, http.client, json, os, random, re, shutil, signal, subprocess, sys, textwrap, threading, time
 
 if __name__ == "__main__" and os.name == "nt" and not sys.flags.utf8_mode:      # Windows: paksa UTF-8
     try:
@@ -1569,6 +1569,28 @@ def ultra_spawn(skor, alasan, tugas):
 def ultra_progres(tugas, selesai, gagal):
     info(f"  ✦ progres subagent {len(selesai)}/{len(tugas)}")
 
+MASUKAN = collections.deque()          # masukan dari /btw selagi agent bekerja
+AWALAN_MASUKAN = ("Masukan tambahan dari user selagi kamu bekerja. Gabungkan dengan tugas yang sedang berjalan; "
+                  "kalau ada hasil yang jadi tidak sesuai, perbaiki: ")
+
+def sisipkan_masukan(format_, messages, sesi):
+    """Masukkan antrean /btw ke percakapan di sela dua langkah. Return teksnya ("" kalau kosong)."""
+    isi = []
+    while MASUKAN:
+        isi.append(MASUKAN.popleft())
+    if not isi:
+        return ""
+    for x in isi:
+        info(f"  + Masukan: {bersih(x)}", "bold white")
+        sesi["log"].append("User: (masukan) " + x[:2000])
+    gabung = "\n".join(isi)
+    akhir = messages[-1] if messages else {}
+    if format_ == "anthropic" and akhir.get("role") == "user" and isinstance(akhir.get("content"), list):
+        akhir["content"].append({"type": "text", "text": AWALAN_MASUKAN + gabung})
+    else:
+        messages.append({"role": "user", "content": AWALAN_MASUKAN + gabung})
+    return gabung
+
 def giliran(cfg, messages, teks, aman, sesi, tambahan="", asli=None, gambar=()):
     """Satu giliran agent, sambil jaga HP tetap bangun."""
     global SEDANG_KERJA, SESI_AKTIF
@@ -1762,7 +1784,12 @@ def _giliran(cfg, messages, teks, aman, sesi, tambahan, asli, gambar):
             fitur.auto_git(file_giliran, asli)
             tutup()
             return
-        if results:
+        masukan = sisipkan_masukan(p["format"], messages, sesi)
+        if masukan:
+            teks += "\n\nMasukan tambahan: " + masukan      # ikut terbawa kalau riwayat dipadatkan
+            aman[0] = len(messages)
+            simpan_sesi(sesi, messages)
+        if results or masukan:
             continue
         if kepotong and potong < 4:
             potong += 1
@@ -1786,9 +1813,28 @@ def _giliran(cfg, messages, teks, aman, sesi, tambahan, asli, gambar):
     info("Kebanyakan langkah, gw stop dulu. Ketik 'lanjut' kalau mau diterusin.", "bold white")
 
 # ---------- perintah ----------
+def rapikan_key(teks):
+    """Buang sisa tempelan yang bikin key benar ditolak: spasi, baris baru, kutip, "Bearer", "API_KEY="."""
+    k = re.sub(r"[\s\u200b-\u200d\u2060\ufeff]+", " ", teks or "").strip()
+    k = re.sub(r"^(export )?[A-Z0-9_]*(KEY|TOKEN) ?= ?", "", k).strip("\"'` ")
+    k = re.sub(r"^bearer +", "", k, flags=re.I)
+    return k.replace(" ", "")
+
+def rapikan_url(teks):
+    """Return base URL yang rapi, atau "" kalau bukan URL."""
+    u = "".join((teks or "").split()).strip("\"'`")
+    mulai = max(u.rfind("http://"), u.rfind("https://"))     # "https://https://..." -> yang terakhir
+    if mulai > 0:
+        u = u[mulai:]
+    elif mulai < 0 and "." in u:
+        u = "https://" + u
+    u = re.sub(r"(/chat/completions|/models)?/*$", "", u)
+    return u if re.match(r"https?://[^/]+", u) else ""
+
 def set_key(cfg):
     p = provider(cfg)
-    key = prompt(f"API key {cfg['aktif']} (Enter = gak diubah): ", is_password=True).strip()
+    key = prompt(f"API key {cfg['aktif']} (Enter = gak diubah): ", is_password=True)
+    key = rapikan_key(key)
     if key:
         p["key"] = key
     save_config(cfg)
@@ -1936,8 +1982,8 @@ def set_api(cfg, nama=""):
         return False
     if nama in ("c", "custom"):
         nama = prompt("Nama provider: ").strip().lower()
-        url = prompt("Base URL (contoh https://host/v1): ").strip()
-        if not nama or nama in PRESETS or not url.startswith(("http://", "https://")):
+        url = rapikan_url(prompt("Base URL (contoh https://host/v1): "))
+        if not nama or nama in PRESETS or not url:
             console.print("Batal: nama/URL gak valid.", style="bold white")
             return False
         cfg["providers"][nama] = {"format": "openai", "base_url": url, "model": "", "key": ""}
@@ -1970,7 +2016,7 @@ BANTUAN = """/api       ganti provider / tambah custom
 /undo      batalin perubahan file terakhir
 /context   liat/atur batas token riwayat (/context 100000)
 /compact   padatkan riwayat sekarang
-/btw       tanya sampingan tanpa ganggu kerjaan (/btw lagi ngapain)
+/btw       tanya sampingan, atau kirim masukan ke agent yang lagi kerja
 /skills    lihat skill terpasang (/skills hapus nama)
 /plugins   lihat plugin terpasang (/plugins hapus nama)
 /github    pasang token GitHub (cuma di terminal)
@@ -2226,6 +2272,7 @@ def jalankan_baris(teks, cfg, st, perintah=True, catatan=""):
 def interaktif(cfg, awal, tui):
     """Onboarding (sekali) > dashboard > chat."""
     modul = sys.modules[__name__]
+    fitur.mulai_cek_update()
     if not os.path.exists(CONFIG):
         if not awal.onboarding(modul, cfg):
             return
@@ -2240,6 +2287,10 @@ def interaktif(cfg, awal, tui):
         if aksi == "setup":
             awal.onboarding(modul, cfg)
             continue
+        if aksi == "update":
+            if awal.layar_update(modul):
+                mulai_ulang()
+            continue
         console.clear()
         hasil = tui.jalan(modul, cfg, sesi)
         if hasil == "gateway":
@@ -2248,6 +2299,17 @@ def interaktif(cfg, awal, tui):
             awal.onboarding(modul, load_config())
         elif hasil != "dashboard":
             return
+
+def mulai_ulang():
+    """Jalankan ulang ClawLite setelah update."""
+    console.clear()
+    console.print("Update selesai, ClawLite dibuka ulang...", style="bold white")
+    atexit._run_exitfuncs()          # matikan proses latar dulu; execv tidak menjalankannya
+    sys.stdout.flush()
+    perintah = [sys.executable, os.path.join(BASE, "clawlite.py")]
+    if os.name == "nt":              # execv di Windows bikin terminal kacau
+        sys.exit(subprocess.call(perintah))
+    os.execv(sys.executable, perintah)
 
 def perbaiki_input_mac():
     """macOS tidak bisa memantau /dev/tty (OSError 22), jadi input dipindah ke terminal aslinya."""

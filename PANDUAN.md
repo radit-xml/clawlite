@@ -62,6 +62,10 @@ Model dan AI:
 - /effort atur think effort. /ultradeep-agent on atau off.
 - /thinking tampil atau sembunyikan thinking. /verbose output lengkap.
 - /btw pertanyaan: tanya sampingan tanpa ganggu kerjaan.
+- /btw saat agent lagi kerja: muncul pilihan "Kirim ke sesi utama" atau "Tanya aja". Kirim ke sesi utama = isi /btw
+  jadi masukan tambahan yang dibaca agent setelah langkah yang sedang jalan, tanpa menghentikannya. Di chat tampil
+  "+ Masukan: ...". Contoh: /btw nanti modul A harus pakai template C. Kalau kerjaan keburu selesai, dikirim sebagai
+  pesan biasa. Kalau agent di-stop sebelum masukan terbaca, teksnya balik ke kolom ketik.
 
 File dan data:
 - /files Shared File. /tasks tugas. /memory ingatan. /pref profil. /undo batalkan perubahan file terakhir.
@@ -162,7 +166,11 @@ Pakai:
 | AI berhenti di tengah | jawaban terputus | ketik lanjut |
 
 ## Update ClawLite
-1. Matikan ClawLite.
-2. Timpa file yang berubah saja.
-3. Jangan hapus config.json, telegram.json, dan folder Workspace, Sessions, Preference.
-4. Jalankan lagi.
+- Nomor versi tampil di atas dashboard.
+- Kalau ada versi baru di GitHub, dashboard nampilin kotak "Versi baru". Ketuk tombol Update (atau panah atas lalu
+  Enter), baca ringkasannya, pilih "Update sekarang". ClawLite update lalu nyala ulang sendiri. "Nanti aja" = tunda.
+- Manual: masuk ke folder ClawLite, jalankan git pull, lalu buka ulang ClawLite.
+- Pengguna v1.2 ke bawah perlu git pull manual sekali. Tombol Update cuma ada kalau pasangnya lewat installer atau
+  git clone.
+- config.json, telegram.json, Workspace, Sessions, Preference tidak diubah. File program yang kamu edit sendiri tidak
+  ditimpa; updatenya dibatalkan kalau bentrok.
